@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Roles: STUDENT | EXPERT | ADMIN (SQLite has no native enums; validated in app code)
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("STUDENT")
+  college      String?
+  gradYear     Int?
+  field        String?
+  timezone     String   @default("Asia/Kolkata")
+  createdAt    DateTime @default(now())
+
+  expertProfile   ExpertProfile?
+  resumes         Resume[]
+  studentBookings Booking[]      @relation("StudentBookings")
+}
+
+// status: PENDING | APPROVED | REJECTED
+model ExpertProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  company     String
+  bio         String
+  fields      String // comma-separated field slugs
+  skills      String // comma-separated
+  yearsExp    Int
+  price       Int // minor units (paise or cents)
+  currency    String   @default("INR")
+  durationMin Int      @default(45)
+  timezone    String   @default("Asia/Kolkata")
+  linkedinUrl String?
+  status      String   @default("PENDING")
+  ratingAvg   Float    @default(0)
+  ratingCount Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  availability Availability[]
+  bookings     Booking[]
+}
+
+// Weekly window in the expert's own timezone. weekday 0 = Sunday.
+model Availability {
+  id       String        @id @default(cuid())
+  expertId String
+  expert   ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  weekday  Int
+  startMin Int
+  endMin   Int
+
+  @@index([expertId])
+}
+
+// status: AWAITING_PAYMENT | PENDING | CONFIRMED | DECLINED | CANCELLED | COMPLETED
+model Booking {
+  id            String        @id @default(cuid())
+  studentId     String
+  student       User          @relation("StudentBookings", fields: [studentId], references: [id], onDelete: Cascade)
+  expertId      String
+  expert        ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  startsAt      DateTime
+  durationMin   Int
+  topic         String
+  notes         String?
+  price         Int
+  platformFee   Int
+  currency      String
+  status        String        @default("AWAITING_PAYMENT")
+  paymentRef    String?
+  declineReason String?
+  meetingUrl    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  review Review?
+
+  @@index([expertId, startsAt])
+  @@index([studentId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+}
+
+model Resume {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName    String
+  targetField String
+  wordCount   Int
+  score       Int
+  impact      Int
+  structure   Int
+  keywords    Int
+  fixes       String // JSON: Fix[]
+  found       String // JSON: string[] keywords found
+  missing     String // JSON: string[] keywords missing
+  /// Set when the student deletes the report: the contents are wiped, the row stays so the free-check quota still counts it.
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

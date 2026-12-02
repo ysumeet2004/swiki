@@ -1,0 +1,48 @@
+/* Swiki design tokens — v2, from resources/ screenshots (outlined, pill, lime + lavender on cream/ink) */
+:root {
+  /* Core palette */
+  --color-ink:#121212;          /* text, outlines, hard shadows, primary button */
+  --color-paper:#FFFFFF;        /* page background — white, as in every reference */
+  --color-white:#FFFFFF;        /* card surface */
+  --color-cream:#EDE6D8;        /* secondary card surface, nav pill */
+  --color-lime:#C6F36B;         /* brand accent — fills only, always with ink text/outline */
+  --color-lavender:#B8A5FF;     /* secondary accent — fills only */
+  --color-lavender-700:#5B3FD6; /* focus ring, links */
+  --color-butter:#F7F09B;       /* soft highlight (sign-up pill, discount tags) */
+  --color-muted:#57534A;        /* secondary text */
+  --color-line:#D9D2C3;         /* hairline dividers inside cards */
+
+  /* Semantic (fg on white ≥ 4.8:1; bg tints carry ink text) */
+  --color-success:#15803D; --color-success-bg:#DCFCE7;
+  --color-warning:#B45309; --color-warning-bg:#FEF3C7;
+  --color-danger:#B91C1C;  --color-danger-bg:#FEE2E2;
+  --color-info:#5B3FD6;    --color-info-bg:#ECE7FF;
+
+  /* Score bands (resume score 0-100) */
+  --score-low:var(--color-danger);   /* 0-49  */
+  --score-mid:var(--color-warning);  /* 50-74 */
+  --score-high:var(--color-success); /* 75-100 */
+
+  /* Roles */
+  --surface-page:var(--color-paper); --surface:var(--color-white); --surface-alt:var(--color-cream);
+  --surface-inverse:var(--color-ink); --text:var(--color-ink); --text-muted:var(--color-muted);
+  --text-inverse:var(--color-white); --accent:var(--color-lime); --accent-2:var(--color-lavender);
+  --border:var(--color-ink); --divider:var(--color-line); --focus-ring:var(--color-lavender-700);
+
+  /* Type */
+  --font-sans:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --text-xs:12px; --text-sm:14px; --text-base:16px; --text-lg:20px; --text-xl:24px; --text-2xl:32px;
+  --text-display:48px; /* hero + stat numbers only */
+
+  /* Spacing */
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
+
+  /* Shape & depth */
+  --border-width:1.5px;
+  --radius-sm:8px; --radius-md:14px; --radius-lg:24px; --radius-pill:999px;
+  --shadow-hard:0 4px 0 var(--color-ink);      /* cards, primary blocks */
+  --shadow-hard-sm:0 2px 0 var(--color-ink);   /* buttons, chips; pressed = 0 */
+  --motion-fast:120ms; --motion-base:200ms;
+}

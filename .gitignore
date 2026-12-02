@@ -1,0 +1,28 @@
+# Browser-test logs and screenshots from local QA
+.playwright-mcp/
+
+# Agent-tool config folders installed by other tools, not part of this project
+.agent/
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.hallmark/
+
+# Local-only settings
+.claude/settings.local.json
+
+# Impeccable tool hook cache
+design-system/.impeccable/
+
+# Agent-tool folders inside the app
+web/.windsurf/
+web/.impeccable/
+web/.hallmark/
+web/.agents/
+web/.claude/
+web/.cursor/
+web/.gemini/
+web/.codex/
+web/.agent/
