@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Linkedin01Icon, StarIcon } from "@hugeicons/core-free-icons";
@@ -43,6 +43,9 @@ async function Profile({ params }: { params: PageProps<"/experts/[id]">["params"
     getCurrentUser(),
   ]);
   if (!expert) notFound();
+  // Experts may preview their own public profile, but not browse other experts like a student would.
+  if (viewer?.role === "EXPERT" && expert.userId !== viewer.id) redirect("/dashboard");
+  const ownProfile = viewer?.role === "EXPERT";
 
   const viewerTz = viewer?.timezone ?? "Asia/Kolkata";
   const slots = await openSlots(expert.id);
@@ -130,7 +133,13 @@ async function Profile({ params }: { params: PageProps<"/experts/[id]">["params"
       </article>
 
       <aside className="lg:sticky lg:top-24">
-        {viewer?.role === "EXPERT" || viewer?.role === "ADMIN" ? (
+        {ownProfile ? (
+          <div className="card stack">
+            <p className="font-semibold">This is how students see your profile.</p>
+            <p className="text-sm text-muted">They book from this panel. Change your price or bio in settings.</p>
+            <Link href="/settings" className="btn w-fit">Edit pricing and profile</Link>
+          </div>
+        ) : viewer?.role === "ADMIN" ? (
           <div className="card stack">
             <p className="font-semibold">Only student accounts can book sessions.</p>
             <Link href="/dashboard" className="btn w-fit">Back to dashboard</Link>

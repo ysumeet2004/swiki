@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { createSession, deleteSession } from "@/lib/session";
 import { FIELD_SLUGS } from "@/lib/domain";
-import { rateLimit } from "@/lib/rate-limit";
+import { envLimit, rateLimit } from "@/lib/rate-limit";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; values?: Record<string, string> } | undefined;
 
@@ -35,9 +35,22 @@ async function clientIp() {
   return h.get("x-forwarded-for")?.split(",").at(-1)?.trim() || null;
 }
 
-async function signupAllowed() {
+/*
+ * Every login and sign-up runs bcrypt at cost 12, which is deliberately slow (a few hundred milliseconds of CPU).
+ * Per-account and per-address limits stop guessing one password, but a botnet spraying many emails from many
+ * addresses passes both. The site-wide budget below bounds the total hashing work, and so the server bill,
+ * whatever the attacker does. Raise it with LOGIN_GLOBAL_PER_MIN / SIGNUP_GLOBAL_PER_MIN as real traffic grows.
+ */
+const MINUTE = 60 * 1000;
+const loginBudget = () => envLimit("LOGIN_GLOBAL_PER_MIN", 60);
+const signupBudget = () => envLimit("SIGNUP_GLOBAL_PER_MIN", 20);
+
+/** Null when the sign-up may go ahead, otherwise the message to show. */
+async function signupBlocked() {
+  if (!rateLimit("signup:global", signupBudget(), MINUTE).ok) return "Sign-ups are busy right now. Try again in a minute.";
   const ip = await clientIp();
-  return ip ? rateLimit(`signup:${ip}`, 10, 60 * 60 * 1000).ok : true;
+  if (ip && !rateLimit(`signup:${ip}`, 10, 60 * MINUTE).ok) return "Too many sign-ups from this network. Try again later.";
+  return null;
 }
 
 function isUniqueViolation(e: unknown) {
@@ -69,7 +82,8 @@ export async function signupStudent(_prev: FormState, formData: FormData): Promi
   const values = { name: raw.name ?? "", email: raw.email ?? "", college: raw.college ?? "", gradYear: raw.gradYear ?? "", field: raw.field ?? "" };
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
 
-  if (!(await signupAllowed())) return { error: "Too many sign-ups from this network. Try again later.", values };
+  const blocked = await signupBlocked();
+  if (blocked) return { error: blocked, values };
 
   const exists = await db.user.findUnique({ where: { email: parsed.data.email } });
   if (exists) return { fieldErrors: { email: ["An account with this email already exists. Log in instead."] }, values };
@@ -112,7 +126,8 @@ export async function signupExpert(_prev: FormState, formData: FormData): Promis
   const parsed = expertSchema.safeParse(input);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
 
-  if (!(await signupAllowed())) return { error: "Too many sign-ups from this network. Try again later.", values };
+  const blocked = await signupBlocked();
+  if (blocked) return { error: blocked, values };
 
   const d = parsed.data;
   const exists = await db.user.findUnique({ where: { email: d.email } });
@@ -157,11 +172,15 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const parsed = loginSchema.safeParse(raw);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
 
-  // Per account, whatever the source, so rotating addresses cannot buy more guesses; plus per address when known.
+  // Site-wide budget first: it caps total bcrypt work, and checking it before the per-account limit means a
+  // flood of made-up emails cannot fill the limiter with keys either.
+  const global = rateLimit("login:global", loginBudget(), MINUTE);
+  if (!global.ok) return { error: "Sign-in is busy right now. Try again in a minute.", values };
+
+  // Per address when known, then per account whatever the source, so rotating addresses cannot buy more guesses.
   const ip = await clientIp();
-  const perAccount = rateLimit(`login:${parsed.data.email}`, 10, 15 * 60 * 1000);
-  const perIp = ip ? rateLimit(`login-ip:${ip}`, 40, 15 * 60 * 1000) : perAccount;
-  const limit = !perAccount.ok ? perAccount : perIp;
+  const perIp = ip ? rateLimit(`login-ip:${ip}`, 40, 15 * MINUTE) : global;
+  const limit = perIp.ok ? rateLimit(`login:${parsed.data.email}`, 10, 15 * MINUTE) : perIp;
   if (!limit.ok) return { error: `Too many attempts. Try again in ${Math.ceil(limit.retryInS / 60)} minutes.`, values };
 
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });

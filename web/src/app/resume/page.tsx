@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
@@ -9,7 +10,7 @@ import { fieldLabel, FREE_ANALYSES_PER_30_DAYS, scoreBand } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import { UploadForm } from "./upload-form";
 
-export const metadata: Metadata = { title: "Score my resume" };
+export const metadata: Metadata = { title: "Scan a resume" };
 
 export default function ResumePage() {
   return (
@@ -42,13 +43,12 @@ async function ResumeWorkspace() {
       </div>
     );
   }
-  if (user.role !== "STUDENT") {
-    return <p className="well max-w-xl">Resume scoring is for student accounts. <Link href="/dashboard" className="text-link">Back to your dashboard</Link></p>;
-  }
+  // Resume scanning is a student feature; experts and admins have their own workspace.
+  if (user.role !== "STUDENT") redirect("/dashboard");
 
   const since = new Date(requestNow() - 30 * 86400000);
-  const [history, used] = await Promise.all([
-    db.resume.findMany({ where: { userId: user.id, deletedAt: null }, orderBy: { createdAt: "desc" }, take: 20 }),
+  const [recent, used] = await Promise.all([
+    db.resume.findMany({ where: { userId: user.id, deletedAt: null }, orderBy: { createdAt: "desc" }, take: 3 }),
     // Deleted reports still use up a free check.
     db.resume.count({ where: { userId: user.id, createdAt: { gte: since } } }),
   ]);
@@ -57,30 +57,25 @@ async function ResumeWorkspace() {
   return (
     <div className="grid gap-(--space-2xl) lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
       <UploadForm defaultField={user.field ?? ""} left={left} />
-      <section className="stack" aria-labelledby="history-head">
-        <h2 id="history-head" className="text-(length:--text-xl)">Your past reports</h2>
-        {history.length === 0 ? (
+      <section className="stack" aria-labelledby="recent-head">
+        <h2 id="recent-head" className="text-(length:--text-xl)">Recent reports</h2>
+        {recent.length === 0 ? (
           <p className="well text-sm">Nothing yet. Your first report will appear here so you can track your score across versions.</p>
         ) : (
-          <table className="table">
-            <thead>
-              <tr><th scope="col">File</th><th scope="col">Field</th><th scope="col" className="text-right">Score</th></tr>
-            </thead>
-            <tbody>
-              {history.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <Link href={`/resume/${r.id}`} className="font-semibold text-ink">{r.fileName}</Link>
-                    <div className="text-xs text-muted"><time dateTime={r.createdAt.toISOString()}>{formatDate(r.createdAt, user.timezone)}</time></div>
-                  </td>
-                  <td>{fieldLabel(r.targetField)}</td>
-                  <td className="text-right">
-                    <span className={`badge badge-${scoreBand(r.score).key} num`}>{r.score}</span>
-                  </td>
-                </tr>
+          <>
+            <ul className="grid gap-(--space-sm)">
+              {recent.map((r) => (
+                <li key={r.id} className="well flex items-center justify-between gap-(--space-sm)">
+                  <div className="min-w-0">
+                    <Link href={`/resume/${r.id}`} className="block truncate font-semibold text-ink">{r.fileName}</Link>
+                    <div className="text-xs text-muted">{fieldLabel(r.targetField)}, <time dateTime={r.createdAt.toISOString()}>{formatDate(r.createdAt, user.timezone)}</time></div>
+                  </div>
+                  <span className={`badge badge-${scoreBand(r.score).key} num`}>{r.score}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+            <Link href="/resumes" className="btn btn-sm w-fit">All my resumes</Link>
+          </>
         )}
       </section>
     </div>

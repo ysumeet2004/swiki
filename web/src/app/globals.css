@@ -151,6 +151,19 @@
   .nav-link:hover { background: var(--color-surface); }
   .nav-link[aria-current="page"] { background: var(--color-ink); color: var(--color-on-ink); }
 
+  /* ---- App shell: a column for visitors, sidebar + content once signed in */
+  .app-body { display: flex; flex-direction: column; min-height: 100dvh; }
+  .app-main { flex: 1; min-width: 0; }
+  .sidebar { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-paper-2); border-bottom: var(--border-width) solid var(--color-ink); }
+  @media (min-width: 60rem) {
+    .app-body:has(> .sidebar) { display: grid; grid-template-columns: 16rem minmax(0, 1fr); align-items: start; }
+    .sidebar { height: 100dvh; overflow-y: auto; border-bottom: 0; border-right: var(--border-width) solid var(--color-ink); }
+  }
+  .sidebar-heading { padding-inline: var(--space-sm); margin-bottom: var(--space-2xs); font: 600 var(--text-xs) / 1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+  .sidebar-link { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-sm); min-height: 40px; border: 0; border-radius: var(--radius-input); background: none; color: var(--color-ink); text-decoration: none; text-align: left; font: 500 var(--text-sm) / 1.2 var(--font-body); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+  .sidebar-link:hover { background: var(--color-paper-3); }
+  .sidebar-link[aria-current="page"] { background: var(--color-ink); color: var(--color-on-ink); }
+
   /* ---- Tables */
   .table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .table th { text-align: left; font-weight: 600; padding: var(--space-xs) var(--space-sm); border-bottom: var(--border-width) solid var(--color-ink); white-space: nowrap; }

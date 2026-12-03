@@ -59,5 +59,5 @@ export async function deleteResume(formData: FormData) {
     where: { id, userId: user.id, deletedAt: null },
     data: { deletedAt: new Date(), fileName: "Deleted report", fixes: "[]", found: "[]", missing: "[]", wordCount: 0, score: 0, impact: 0, structure: 0, keywords: 0 },
   });
-  redirect("/resume");
+  redirect("/resumes");
 }

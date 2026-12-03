@@ -98,7 +98,7 @@ export async function cancelBooking(formData: FormData) {
   if (!canCancel) return;
   // Only cancel if the status has not moved since we read it (an expert may be accepting at the same moment).
   await db.booking.updateMany({ where: { id, status: booking.status }, data: { status: "CANCELLED" } });
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
   if (releasingHold) redirect(`/experts/${booking.expertId}`);
 }
 
@@ -128,6 +128,6 @@ export async function reviewBooking(_prev: BookState, formData: FormData): Promi
     return true;
   });
   if (!created) return { error: "You have already reviewed this session." };
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
   return undefined;
 }

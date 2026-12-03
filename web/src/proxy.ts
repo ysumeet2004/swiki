@@ -2,8 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 // Optimistic check only: pages and actions re-verify the user against the database.
-const PROTECTED = ["/dashboard", "/resume/", "/bookings"];
-const AUTH_PAGES = ["/login", "/signup"];
+const PROTECTED = [
+  "/dashboard", "/resume/", "/bookings", "/sessions", "/settings",
+  // Student pages
+  "/resumes", "/payments",
+  // Expert pages
+  "/availability", "/earnings", "/reviews",
+];
+// Signed-in users already have a role and a workspace: the landing page, sign-up and the expert
+// application are for visitors, and showing them to a student or an expert mixes the two sides.
+const VISITOR_ONLY = ["/login", "/signup", "/become-expert"];
 
 async function hasValidSession(token: string | undefined) {
   const secret = process.env.SESSION_SECRET;
@@ -25,7 +33,7 @@ export async function proxy(req: NextRequest) {
     url.searchParams.set("next", path);
     return NextResponse.redirect(url);
   }
-  if (AUTH_PAGES.some((p) => path === p || path.startsWith(`${p}/`)) && signedIn) {
+  if (signedIn && (path === "/" || VISITOR_ONLY.some((p) => path === p || path.startsWith(`${p}/`)))) {
     return NextResponse.redirect(new URL("/dashboard", req.nextUrl));
   }
   return NextResponse.next();

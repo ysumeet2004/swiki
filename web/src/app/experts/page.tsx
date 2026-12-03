@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Search01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 import { FIELDS, fieldLabel } from "@/lib/domain";
 import { formatMoney, initials } from "@/lib/format";
 import { Icon } from "@/components/icon";
@@ -26,6 +28,8 @@ export default function ExpertsPage(props: PageProps<"/experts">) {
 
 async function Directory({ searchParams }: { searchParams: PageProps<"/experts">["searchParams"] }) {
   await connection();
+  // Browsing and booking experts is the student side of the product; experts work from their own dashboard.
+  if ((await getCurrentUser())?.role === "EXPERT") redirect("/dashboard");
   const sp = await searchParams;
   const field = typeof sp.field === "string" && FIELDS.some((f) => f.slug === sp.field) ? sp.field : "";
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";

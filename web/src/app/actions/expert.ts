@@ -30,7 +30,7 @@ export async function acceptBooking(formData: FormData) {
     where: { id: booking.id, status: "PENDING", startsAt: { gt: new Date() } },
     data: { status: "CONFIRMED", meetingUrl: `https://meet.jit.si/swiki-${booking.id}` },
   });
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout"); // Booking state shows on the dashboard, sessions, earnings and payments pages.
 }
 
 export async function declineBooking(formData: FormData) {
@@ -41,7 +41,7 @@ export async function declineBooking(formData: FormData) {
     where: { id: booking.id, status: "PENDING" },
     data: { status: "DECLINED", declineReason: reason || null },
   });
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
 }
 
 export async function completeBooking(formData: FormData) {
@@ -49,7 +49,7 @@ export async function completeBooking(formData: FormData) {
   if (!booking || booking.status !== "CONFIRMED") return;
   if (booking.startsAt.getTime() + booking.durationMin * 60000 > Date.now()) return;
   await db.booking.updateMany({ where: { id: booking.id, status: "CONFIRMED" }, data: { status: "COMPLETED" } });
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
 }
 
 export async function saveAvailability(_prev: ExpertState, formData: FormData): Promise<ExpertState> {
@@ -67,7 +67,7 @@ export async function saveAvailability(_prev: ExpertState, formData: FormData): 
     db.availability.deleteMany({ where: { expertId: profile.id } }),
     db.availability.createMany({ data: windows.map((w) => ({ ...w, expertId: profile.id })) }),
   ]);
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
   return { ok: windows.length ? "Availability saved." : "Availability cleared. Students cannot book you until you open a day." };
 }
 
@@ -97,8 +97,7 @@ export async function saveProfile(_prev: ExpertState, formData: FormData): Promi
     where: { id: profile.id },
     data: { ...d, fields: d.fields.join(","), price: d.price * 100 },
   });
-  revalidatePath("/dashboard");
-  revalidatePath(`/experts/${profile.id}`);
+  revalidatePath("/", "layout");
   return { ok: "Profile saved." };
 }
 
@@ -107,6 +106,5 @@ export async function reviewExpertApplication(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const decision = formData.get("decision") === "approve" ? "APPROVED" : "REJECTED";
   await db.expertProfile.updateMany({ where: { id, status: "PENDING" }, data: { status: decision } });
-  revalidatePath("/dashboard");
-  revalidatePath("/experts");
+  revalidatePath("/", "layout");
 }
